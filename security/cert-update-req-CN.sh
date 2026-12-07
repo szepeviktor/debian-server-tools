@@ -62,7 +62,7 @@ if [ ! -s "$PRIV" ]; then
     openssl genrsa -out "$PRIV" 2048
     ## EC private key
     ## https://en.wikipedia.org/wiki/Comparison_of_TLS_implementations#Supported_elliptic_curves
-    #openssl ecparam -out "$PRIV" -name prime256v1 -genkey
+    #openssl ecparam -out "$PRIV" -name secp384r1 -genkey
     openssl rsa -in "$PRIV" -noout -text
     read -r -s -n 1 -p "Check private key and press any key ..."
     echo

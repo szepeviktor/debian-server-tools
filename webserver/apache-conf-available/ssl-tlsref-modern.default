@@ -23,6 +23,9 @@
     # modern configuration
     SSLProtocol             -all +TLSv1.3
     SSLOpenSSLConfCmd       Curves X25519:prime256v1:secp384r1
+    # When Apache uses OpenSSL 3.5+, replace the Curves line above with this
+    # TLSRef hybrid post-quantum key exchange configuration (not CNSA 2.0):
+    # SSLOpenSSLConfCmd     Curves X25519MLKEM768:X25519:prime256v1:secp384r1
     SSLCipherSuite          TLSv1.3 TLS_AES_128_GCM_SHA256:TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256
     SSLHonorCipherOrder     off
     SSLSessionTickets       off

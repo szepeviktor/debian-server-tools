@@ -212,7 +212,7 @@ fi
 # Issue certificate
 if [ "$EC_KEY" == YES ]; then
     # The faster NIST curve
-    u openssl ecparam -out "${COMMON_NAME}-param.pem" -name prime256v1 -genkey
+    u openssl ecparam -out "${COMMON_NAME}-param.pem" -name secp384r1 -genkey
     # shellcheck disable=SC2086
     Manuale issue --key-file "${COMMON_NAME}-param.pem" "$COMMON_NAME" ${DOMAIN_NAMES}
 else
