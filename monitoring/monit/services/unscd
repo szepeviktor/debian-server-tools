@@ -5,7 +5,8 @@ check process unscd with pidfile /run/nscd/nscd.pid
     stop program = "/usr/sbin/service unscd stop"
     # Needs --full-restart
     restart program = "/usr/sbin/service unscd --full-restart"
-    if failed unixsocket /run/nscd/socket then restart
+    # Retry EAGAIN from a full socket backlog
+    if failed unixsocket /run/nscd/socket retry 3 then restart
     if 5 restarts within 5 cycles then unmonitor
     depends on unscd_bin
     depends on unscd_init

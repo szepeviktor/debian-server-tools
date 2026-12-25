@@ -3,9 +3,11 @@
 set -e -x
 
 # µnscd
-#   enable-cache            hosts   yes
-#   positive-time-to-live   hosts   60
-sed -i -e 's|^enable-cache            hosts   no|enable-cache            hosts   yes|' /etc/nscd.conf
-sed -i -e 's|^positive-time-to-live   hosts   3600|positive-time-to-live   hosts   60|' /etc/nscd.conf
+augtool --noautoload --include augeas/lenses --transform 'Unscd incl /etc/nscd.conf' <<'EOF'
+set /files/etc/nscd.conf/enable-cache/hosts yes
+set /files/etc/nscd.conf/positive-time-to-live/hosts 60
+set /files/etc/nscd.conf/threads 64
+save
+EOF
 
 service unscd --full-restart
