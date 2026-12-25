@@ -19,7 +19,7 @@ EOF
 Pkg_install_quiet valkey-server
 
 # allkeys-lru, 512 MB memory usage
-augtool --noautoload --transform 'Redis incl /etc/valkey/valkey.conf' <<'EOF'
+augtool --noautoload --include augeas/lenses --transform 'RedisOptional incl /etc/valkey/valkey.conf' <<'EOF'
 set /files/etc/valkey/valkey.conf/maxmemory-policy allkeys-lru
 set /files/etc/valkey/valkey.conf/maxmemory 512mb
 save

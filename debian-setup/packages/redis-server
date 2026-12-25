@@ -21,7 +21,7 @@ EOF
 Pkg_install_quiet redis-server
 
 # allkeys-lru, 512 MB memory usage
-augtool --noautoload --transform 'Redis incl /etc/redis/redis.conf' <<'EOF'
+augtool --noautoload --include augeas/lenses --transform 'RedisOptional incl /etc/redis/redis.conf' <<'EOF'
 set /files/etc/redis/redis.conf/maxmemory-policy allkeys-lru
 set /files/etc/redis/redis.conf/maxmemory 512mb
 save

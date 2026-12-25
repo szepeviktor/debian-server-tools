@@ -60,13 +60,13 @@ EOF
 chmod +x /etc/initramfs-tools/scripts/init-premount/ext4
 
 # Change specified filesystem
-augtool --noautoload --transform 'Fstab incl /etc/fstab' <<'EOF'
-setm /files/etc/fstab/*[vfstype='ext3'] vfstype ext4
-save
-EOF
+sed -i -e 's|\sext3\s| ext4 |' /etc/fstab
+
+# Verify fstab before generating initrd
+findmnt --verify --verbose || exit 1
 
 # Regenerate initrd
-update-initramfs -v -u
+update-initramfs -v -u || exit 1
 
 # Remove files
 rm -f /etc/initramfs-tools/hooks/tune2fs /etc/initramfs-tools/scripts/init-premount/ext4

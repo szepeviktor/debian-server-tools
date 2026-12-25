@@ -26,7 +26,8 @@ SSH_CONFIG_TREE="$(augtool --noautoload --transform 'Sshd incl /etc/ssh/sshd_con
         done
     fi
     cat <<EOF
-set /files/etc/ssh/sshd_config/Port ${SSH_PORT}
+set /files/etc/ssh/sshd_config/Port[1] ${SSH_PORT}
+rm /files/etc/ssh/sshd_config/Port[position() > 1]
 set /files/etc/ssh/sshd_config/MaxAuthTries 1
 set /files/etc/ssh/sshd_config/PermitRootLogin no
 rm /files/etc/ssh/sshd_config/HostKey[.='/etc/ssh/ssh_host_dsa_key']
