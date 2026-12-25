@@ -28,4 +28,12 @@ chmod 0600 "$SWAP_FILE"
 mkswap --label "${SWAP_FILE#/}" "$SWAP_FILE"
 
 # Enable swap
-echo "${SWAP_FILE}    none    swap    sw    0   0" >>/etc/fstab
+augtool --noautoload --transform 'Fstab incl /etc/fstab' <<EOF
+set /files/etc/fstab/01/spec "${SWAP_FILE}"
+set /files/etc/fstab/01/file none
+set /files/etc/fstab/01/vfstype swap
+set /files/etc/fstab/01/opt sw
+set /files/etc/fstab/01/dump 0
+set /files/etc/fstab/01/passno 0
+save
+EOF

@@ -7,10 +7,22 @@ Pkg_install_quiet libpam-passwdqc libpam-pwquality bc figlet
 
 # Enforce strong passwords
 # man 5 passwdqc.conf vs. https://manpages.debian.org/testing/libpam-pwquality/pam_pwquality.8.en.html
-sed -i -e 's#^\(password\t\+requisite\t\+pam_passwdqc\.so\).\+$#\1 retry=3 min=disabled,16,16,16,16 similar=deny#' \
-    /etc/pam.d/common-password
-sed -i -e 's#^\(password\t\+requisite\t\+pam_pwquality\.so\).\+$#\1 difok=3 maxrepeat=2 maxsequence=3 reject_username#' \
-    /etc/pam.d/common-password
+augtool --noautoload --transform 'Pam incl /etc/pam.d/common-password' <<'EOF'
+defvar passwdqc /files/etc/pam.d/common-password/*[type='password'][control='requisite'][module='pam_passwdqc.so']
+defvar pwquality /files/etc/pam.d/common-password/*[type='password'][control='requisite'][module='pam_pwquality.so']
+rm $passwdqc/argument
+rm $passwdqc/#comment
+setm $passwdqc argument[1] retry=3
+setm $passwdqc argument[2] min=disabled,16,16,16,16
+setm $passwdqc argument[3] similar=deny
+rm $pwquality/argument
+rm $pwquality/#comment
+setm $pwquality argument[1] difok=3
+setm $pwquality argument[2] maxrepeat=2
+setm $pwquality argument[3] maxsequence=3
+setm $pwquality argument[4] reject_username
+save
+EOF
 
 # Nice welcome screen
 printf '*\n*** %s ***\n*\n\n' "$(Data get-value system.trespass-warning)" >/etc/motd.tail

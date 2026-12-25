@@ -6,7 +6,10 @@ set -e -x
 apt-get purge -qq anacron
 
 # Make cron log all failed jobs (exit status != 0)
-sed -i -e "s|^#\\s*\\(EXTRA_OPTS='-L 5'\\)|\\1|" /etc/default/cron
+augtool --noautoload --transform 'Shellvars incl /etc/default/cron' <<'EOF'
+set /files/etc/default/cron/EXTRA_OPTS "'-L 5'"
+save
+EOF
 service cron restart
 
 # Alert for long-running cron jobs

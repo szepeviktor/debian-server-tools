@@ -4,11 +4,14 @@ set -e -x
 
 # Enable immark plugin
 #     https://www.rsyslog.com/doc/v8-stable/configuration/modules/immark.html
-# shellcheck disable=SC2016
-sed -i -e 's|^#\(module(load="immark")\)|\1|' /etc/rsyslog.conf
-
-# Always alert root
-printf '\n# Alert root\n*.warn\t\t\t\t:omusrmsg:root\n' >>/etc/rsyslog.conf
+augtool --noautoload --transform 'Rsyslog incl /etc/rsyslog.conf' <<'EOF'
+set /files/etc/rsyslog.conf/module[load='immark']/load immark
+defnode root_alert /files/etc/rsyslog.conf/entry[selector/facility='*'][selector/level='warn'][action/omusrmsg='root']
+set $root_alert/selector/facility *
+set $root_alert/selector/level warn
+set $root_alert/action/omusrmsg root
+save
+EOF
 
 # Restart
 service rsyslog restart
@@ -18,12 +21,8 @@ cp ../monitoring/syslog-errors-excludes.grep /etc/syslog-errors-excludes.grep
 Dinstall monitoring/syslog-errors.sh
 
 # Logrotate periods
-# /var/log/syslog
-#   rotate 15
-#   weekly
-sed -i -e 's|\brotate 7$|rotate 15|' /etc/logrotate.d/rsyslog
-sed -i -e 's|\bdaily$|weekly|' /etc/logrotate.d/rsyslog
-# /var/log/mail.info ...
-#   rotate 15
-# Already "weekly"
-sed -i -e 's|\brotate 4$|rotate 15|' /etc/logrotate.d/rsyslog
+augtool --noautoload --transform 'Logrotate incl /etc/logrotate.d/rsyslog' <<'EOF'
+setm /files/etc/logrotate.d/rsyslog/rule rotate 15
+setm /files/etc/logrotate.d/rsyslog/rule schedule weekly
+save
+EOF

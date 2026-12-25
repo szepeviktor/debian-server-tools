@@ -3,4 +3,7 @@
 set -e -x
 
 # debsums weekly cron job
-sed -i -e 's/^CRON_CHECK=never.*$/CRON_CHECK=weekly/' /etc/default/debsums
+augtool --noautoload --transform 'Shellvars incl /etc/default/debsums' <<'EOF'
+set /files/etc/default/debsums/CRON_CHECK weekly
+save
+EOF

@@ -13,23 +13,34 @@ test -n "${SSH_PORT}"
 ## No "22" in port number
 #test "${SSH_PORT}" == "${SSH_PORT/22/}"
 
-# Change port
-sed -i -e "s|^#*Port\\s.*\$|#&\\nPort ${SSH_PORT}|" /etc/ssh/sshd_config
+# Configure SSH access
+SSH_CONFIG_TREE="$(augtool --noautoload --transform 'Sshd incl /etc/ssh/sshd_config' \
+    match '/files/etc/ssh/sshd_config/*')"
+{
+    # Sshd requires global directives to precede every Match block.
+    if grep -qE '^/files/etc/ssh/sshd_config/Match(\[| =|$)' <<<"$SSH_CONFIG_TREE"; then
+        for SSH_DIRECTIVE in Port MaxAuthTries PermitRootLogin; do
+            if ! grep -qE "^/files/etc/ssh/sshd_config/${SSH_DIRECTIVE}(\\[| =|$)" <<<"$SSH_CONFIG_TREE"; then
+                printf 'ins %s before /files/etc/ssh/sshd_config/Match[1]\n' "$SSH_DIRECTIVE"
+            fi
+        done
+    fi
+    cat <<EOF
+set /files/etc/ssh/sshd_config/Port ${SSH_PORT}
+set /files/etc/ssh/sshd_config/MaxAuthTries 1
+set /files/etc/ssh/sshd_config/PermitRootLogin no
+rm /files/etc/ssh/sshd_config/HostKey[.='/etc/ssh/ssh_host_dsa_key']
+set /files/etc/ssh/sshd_config/Match[Condition/Group='sudo'][count(Condition/*)=1][1]/Condition/Group sudo
+set /files/etc/ssh/sshd_config/Match[Condition/Group='sudo'][count(Condition/*)=1][1]/Settings/PasswordAuthentication no
+save
+EOF
+} | augtool --noautoload --transform 'Sshd incl /etc/ssh/sshd_config'
+
 Get_sshd_current_config | grep -qFx "port ${SSH_PORT}"
-
-# Set maximum attempts
-sed -i -e 's|^#*MaxAuthTries\s.*$|#&\nMaxAuthTries 1|' /etc/ssh/sshd_config
 Get_sshd_current_config | grep -qFx 'maxauthtries 1'
-
-# Disable root login
-sed -i -e 's|^PermitRootLogin\s.*$|#&\nPermitRootLogin no|' /etc/ssh/sshd_config
 Get_sshd_current_config | grep -qFx 'permitrootlogin no'
 
-# Disable password login for sudoers
-echo -e '\nMatch Group sudo\n    PasswordAuthentication no' >>/etc/ssh/sshd_config
-
-# Disable DSA host key
-sed -i -e 's|^HostKey\s\+/etc/ssh/ssh_host_dsa_key\s*$|#&|' /etc/ssh/sshd_config
+# Check DSA host key is disabled
 ( ! Get_sshd_current_config | grep -q -F -x 'hostkey /etc/ssh/ssh_host_dsa_key' )
 
 # Add blocked networks

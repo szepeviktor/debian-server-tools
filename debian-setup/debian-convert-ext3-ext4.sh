@@ -60,7 +60,10 @@ EOF
 chmod +x /etc/initramfs-tools/scripts/init-premount/ext4
 
 # Change specified filesystem
-sed -i -e 's|\sext3\s| ext4 |' /etc/fstab
+augtool --noautoload --transform 'Fstab incl /etc/fstab' <<'EOF'
+setm /files/etc/fstab/*[vfstype='ext3'] vfstype ext4
+save
+EOF
 
 # Regenerate initrd
 update-initramfs -v -u

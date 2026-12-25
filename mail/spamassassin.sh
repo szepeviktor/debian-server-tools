@@ -27,11 +27,15 @@ Getpkg spamassassin
 Getpkg spamc
 
 # Enable spamassassin
-sed -e 's|^ENABLED=.*$|ENABLED=1|' -e 's|^CRON=.*$|CRON=1|' -i /etc/default/spamassassin
 # Only 'courier' user will use spamassassin
 # HOME=/var/lib/courier
 # man spamd
-sed -e 's|^OPTIONS=.*$|OPTIONS="--create-prefs --max-children 5 --helper-home-dir --allow-tell --nouser-config --virtual-config-dir=/var/lib/courier/.spamassassin --username=courier --groupname=courier"|' -i /etc/default/spamassassin
+augtool --noautoload --transform 'Shellvars incl /etc/default/spamassassin' <<'EOF'
+set /files/etc/default/spamassassin/ENABLED 1
+set /files/etc/default/spamassassin/CRON 1
+set /files/etc/default/spamassassin/OPTIONS '"--create-prefs --max-children 5 --helper-home-dir --allow-tell --nouser-config --virtual-config-dir=/var/lib/courier/.spamassassin --username=courier --groupname=courier"'
+save
+EOF
 
 # v320.pre
 # Enable Shortcircuit plugin

@@ -140,7 +140,10 @@ chown -R ${U}:${U} /home/${U}/website
     # PHP Secure Configuration Checker allowed IP address
     #     env[PCC_ALLOW_IP] = 1.2.3.*
 )
-sed -e "s|^;\\?opcache.restrict_api\\s*=.*\$|opcache.restrict_api = /home/${U}/website/|" -i /etc/php/7.4/fpm/php.ini
+augtool --noautoload --transform 'PHP incl /etc/php/7.4/fpm/php.ini' <<EOF
+set /files/etc/php/7.4/fpm/php.ini/opcache/opcache.restrict_api /home/${U}/website/
+save
+EOF
 
 # Create Apache site
 (

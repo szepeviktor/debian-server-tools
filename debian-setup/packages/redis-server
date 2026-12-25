@@ -21,8 +21,11 @@ EOF
 Pkg_install_quiet redis-server
 
 # allkeys-lru, 512 MB memory usage
-sed -i -e 's|^#\s*maxmemory-policy .*$|maxmemory-policy allkeys-lru|' /etc/redis/redis.conf
-sed -i -e 's|^#\s*maxmemory .*$|maxmemory 512mb|' /etc/redis/redis.conf
+augtool --noautoload --transform 'Redis incl /etc/redis/redis.conf' <<'EOF'
+set /files/etc/redis/redis.conf/maxmemory-policy allkeys-lru
+set /files/etc/redis/redis.conf/maxmemory 512mb
+save
+EOF
 
 # Check server
 echo "FLUSHALL" | nc -C -q 3 localhost 6379

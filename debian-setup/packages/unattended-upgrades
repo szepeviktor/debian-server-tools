@@ -4,7 +4,10 @@ set -e -x
 
 echo 'APT::Periodic::Download-Upgradeable-Packages "1";' >/etc/apt/apt.conf.d/20download-upgrade
 
-sed -i -e 's#^.*\(Unattended-Upgrade::MinimalSteps \).*$#\1"false";#' /etc/apt/apt.conf.d/50unattended-upgrades
+augtool --noautoload --transform 'AptConf incl /etc/apt/apt.conf.d/50unattended-upgrades' <<'EOF'
+set /files/etc/apt/apt.conf.d/50unattended-upgrades/Unattended-Upgrade/MinimalSteps false
+save
+EOF
 
 # Automatic security updates
 echo "unattended-upgrades unattended-upgrades/enable_auto_updates boolean true" | debconf-set-selections -v

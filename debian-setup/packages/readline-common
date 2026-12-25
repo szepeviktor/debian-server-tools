@@ -2,4 +2,10 @@
 
 set -e -x
 
-sed -i -e 's/^# \(".*: history-search-.*ward\)$/\1/' /etc/inputrc
+augtool --noautoload --transform 'Inputrc incl /etc/inputrc' <<'EOF'
+set /files/etc/inputrc/@if[.='mode=emacs']/entry[. =~ regexp('\\\\e\[5~')] "\\e[5~"
+set /files/etc/inputrc/@if[.='mode=emacs']/entry[. =~ regexp('\\\\e\[5~')]/mapping history-search-backward
+set /files/etc/inputrc/@if[.='mode=emacs']/entry[. =~ regexp('\\\\e\[6~')] "\\e[6~"
+set /files/etc/inputrc/@if[.='mode=emacs']/entry[. =~ regexp('\\\\e\[6~')]/mapping history-search-forward
+save
+EOF

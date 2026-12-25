@@ -2,4 +2,9 @@
 
 set -e -x
 
-sed -i -e 's|^GRUB_CMDLINE_LINUX="\(.*\)"|GRUB_CMDLINE_LINUX="\1 consoleblank=0"|' /etc/default/grub
+augtool --noautoload --transform 'Shellvars_list incl /etc/default/grub' <<'EOF'
+set /files/etc/default/grub/GRUB_CMDLINE_LINUX/quote '"'
+rm /files/etc/default/grub/GRUB_CMDLINE_LINUX/value[. =~ regexp('consoleblank=.*')]
+set /files/etc/default/grub/GRUB_CMDLINE_LINUX/value[last()+1] consoleblank=0
+save
+EOF

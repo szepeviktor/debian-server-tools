@@ -6,7 +6,10 @@ set -e -x
 Pkg_install_quiet mysql-community-server mysql-community-client percona-xtrabackup-80
 
 # Disable the binary log
-sed -i -e 's/^log_bin/#&/' /etc/mysql/my.cnf
+augtool --noautoload --transform 'MySQL incl /etc/mysql/my.cnf' <<'EOF'
+rm /files/etc/mysql/my.cnf/target/log_bin
+save
+EOF
 
 Dinstall mysql/mysql-optimize.sh
 

@@ -16,7 +16,10 @@ if [ "$WITHOUT_SYSTEMD" == "yes" ]; then
         # Change to agetty
         #sed -i -e 's|:/sbin/getty |:/sbin/agetty |' /etc/inittab
         # Disable terminals 2-6
-        sed -i -e '/^\([2-6]\):23:respawn:\/sbin\/getty 38400 tty\1$/d' /etc/inittab
+        augtool --noautoload --transform 'Inittab incl /etc/inittab' <<'EOF'
+rm /files/etc/inittab/*[label() =~ regexp('[2-6]')][runlevels='23'][action='respawn'][process = '/sbin/getty 38400 tty' + label()]
+save
+EOF
         # Prevent systemd from coming back
         # @TODO opensysusers
         printf 'Package: systemd-standalone-sysusers systemd-standalone-tmpfiles\nPin: release *\nPin-Priority: 500\n' >/etc/apt/preferences.d/systemd.pref

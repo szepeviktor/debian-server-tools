@@ -20,18 +20,31 @@ mkdir /etc/ssl/localcerts
 
 #     rotate 90
 # Already "daily"
-sed -i -e 's/\brotate 14$/rotate 90/' /etc/logrotate.d/apache2
+augtool --noautoload --transform 'Logrotate incl /etc/logrotate.d/apache2' <<'EOF'
+setm /files/etc/logrotate.d/apache2/rule rotate 90
+save
+EOF
 
 # Run as "_web" user
 adduser --disabled-password --no-create-home --gecos "" --force-badname _web
-sed -e 's/^export APACHE_RUN_USER=www-data/export APACHE_RUN_USER=_web/' -i /etc/apache2/envvars
-sed -e 's/^export APACHE_RUN_GROUP=www-data/export APACHE_RUN_GROUP=_web/' -i /etc/apache2/envvars
+augtool --noautoload --transform 'Shellvars incl /etc/apache2/envvars' <<'EOF'
+set /files/etc/apache2/envvars/APACHE_RUN_USER _web
+set /files/etc/apache2/envvars/APACHE_RUN_GROUP _web
+save
+EOF
 
 # Log 404-s also
-sed -e 's/^LogLevel warn/LogLevel info/' -i /etc/apache2/apache2.conf
+augtool --noautoload --transform 'Httpd incl /etc/apache2/apache2.conf' <<'EOF'
+set /files/etc/apache2/apache2.conf/directive[.='LogLevel'] LogLevel
+set /files/etc/apache2/apache2.conf/directive[.='LogLevel']/arg info
+save
+EOF
 
 # Remove Location section
-sed -e '/<Location \/server-status>/,/<\/Location>/d' -i /etc/apache2/mods-available/status.conf
+augtool --noautoload --transform 'Httpd incl /etc/apache2/mods-available/status.conf' <<'EOF'
+rm /files/etc/apache2/mods-available/status.conf//Location[arg='/server-status']
+save
+EOF
 # Modules
 a2enmod actions rewrite headers deflate expires proxy_fcgi http2
 cp -f "${CWD}/apache-conf-available/ssl-tlsref-modern.default" /etc/apache2/mods-available/ssl.conf
@@ -44,7 +57,11 @@ cp -f "${CWD}/apache-conf-available/"*.conf /etc/apache2/conf-available/
 cp -a "${CWD}/apache-conf-available/h5bp" /etc/apache2/conf-available/
 cp -f "${CWD}/apache-sites-available/"*.conf /etc/apache2/sites-available/
 # Security through obscurity
-sed -e 's/^ServerTokens OS/ServerTokens Prod/' -i /etc/apache2/conf-available/security.conf
+augtool --noautoload --transform 'Httpd incl /etc/apache2/conf-available/security.conf' <<'EOF'
+set /files/etc/apache2/conf-available/security.conf/directive[.='ServerTokens'] ServerTokens
+set /files/etc/apache2/conf-available/security.conf/directive[.='ServerTokens']/arg Prod
+save
+EOF
 # php-fpm.conf is not enabled, use settings per vhost
 a2enconf logformats admin-address h5bp http2
 

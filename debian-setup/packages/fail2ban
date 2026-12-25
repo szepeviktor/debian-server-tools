@@ -20,10 +20,12 @@ Pkg_install_quiet python3-pyinotify fail2ban
 service fail2ban stop
 
 if [ -n "$(Data get-value package.geoipupdate.accountid "")" ]; then
-    sed -i -e "s|# AccountID .*\$|AccountID $(Data get-value package.geoipupdate.accountid)|" \
-        -e "s|# LicenseKey .*\$|LicenseKey $(Data get-value package.geoipupdate.licensekey)|" \
-        -e 's|^EditionIDs GeoLite2-Country GeoLite2-City$|EditionIDs GeoLite2-Country GeoLite2-City GeoLite2-ASN|' \
-        /etc/GeoIP.conf
+    augtool --noautoload --transform 'Spacevars incl /etc/GeoIP.conf' <<EOF
+set /files/etc/GeoIP.conf/AccountID "$(Data get-value package.geoipupdate.accountid)"
+set /files/etc/GeoIP.conf/LicenseKey "$(Data get-value package.geoipupdate.licensekey)"
+set /files/etc/GeoIP.conf/EditionIDs "GeoLite2-Country GeoLite2-City GeoLite2-ASN"
+save
+EOF
     # Update GeoIP2 databases
     geoipupdate -v
 fi
@@ -40,7 +42,10 @@ for ACTION in iptables-allports.local iptables-multiport.local \
     cp -f ../security/fail2ban-conf/action.d/${ACTION} /etc/fail2ban/action.d/
 done
 
-sed -i -e "s/@@IP@@/${IP}/" /etc/fail2ban/jail.local
-sed -i -e "s/@@SENDER@@/$(Data get-value package.fail2ban.sender "root")/" /etc/fail2ban/jail.local
 # Port already checked in debian-setup/openssh-server
-sed -i -e "s/@@SSHPORT@@/$(Data get-value package.openssh-server.port "22")/" /etc/fail2ban/jail.local
+augtool --noautoload --transform 'IniFile.lns_loose_multiline incl /etc/fail2ban/jail.local' <<EOF
+set /files/etc/fail2ban/jail.local/section[.='DEFAULT']/ignoreip "127.0.0.0/8 ${IP} 66.249.64.0/19 173.0.80.0/22\n           35.158.136.0/24 52.57.254.0/24 54.240.128.0/18 64.252.86.0/23 64.252.88.0/23 64.252.126.0/24 205.251.192.0/19 216.137.32.0/19"
+set /files/etc/fail2ban/jail.local/section[.='DEFAULT']/sender "$(Data get-value package.fail2ban.sender "root")"
+set /files/etc/fail2ban/jail.local/section[.='sshd']/port "$(Data get-value package.openssh-server.port "22")"
+save
+EOF

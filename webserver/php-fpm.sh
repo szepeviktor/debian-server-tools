@@ -42,32 +42,39 @@ if [ -n "$(apt-cache madison "php${PHP}-xml" 2>/dev/null)" ]; then
 fi
 
 # FPM configuration
-sed -e 's/^;process_control_timeout\s*=.*$/process_control_timeout = 30s/' -i "${PHP_FPM_DIR}/php-fpm.conf"
+augtool --noautoload --transform "PHP incl ${PHP_FPM_DIR}/php-fpm.conf" <<EOF
+set /files${PHP_FPM_DIR}/php-fpm.conf/global/process_control_timeout 30s
+save
+EOF
 
 # php.ini for FPM
-sed -e 's/^user_ini.filename\s*=\s*$/user_ini.filename =/' -i "$PHP_FPM_INI"
-sed -e 's/^expose_php\s*=.*$/expose_php = Off/' -i "$PHP_FPM_INI"
-sed -e 's/^max_execution_time=.*$/max_execution_time = 65/' -i "$PHP_FPM_INI"
-sed -e 's/^memory_limit\s*=.*$/memory_limit = 128M/' -i "$PHP_FPM_INI"
-sed -e 's/^post_max_size\s*=.*$/post_max_size = 4M/' -i "$PHP_FPM_INI"
+augtool --noautoload --transform "PHP incl ${PHP_FPM_INI}" <<EOF
+set /files${PHP_FPM_INI}/PHP/user_ini.filename
+set /files${PHP_FPM_INI}/PHP/expose_php Off
+set /files${PHP_FPM_INI}/PHP/max_execution_time 65
+set /files${PHP_FPM_INI}/PHP/memory_limit 128M
+set /files${PHP_FPM_INI}/PHP/post_max_size 4M
 # Full HD JPEG
 #     rawtoppm 1920 1080 < /dev/urandom > random-fullhd.ppm
 #     convert random-fullhd.ppm -quality 94 random-fullhd.jpg
-sed -e 's/^upload_max_filesize\s*=.*$/upload_max_filesize = 4M/' -i "$PHP_FPM_INI"
-sed -e 's/^allow_url_fopen\s*=.*$/allow_url_fopen = Off/' -i "$PHP_FPM_INI"
-sed -e "s|^;date.timezone\\s*=.*\$|date.timezone = ${PHP_TZ}|" -i "$PHP_FPM_INI"
-sed -e 's|^;mail.add_x_header\s*=.*$|mail.add_x_header = Off|' -i "$PHP_FPM_INI"
+set /files${PHP_FPM_INI}/PHP/upload_max_filesize 4M
+set /files${PHP_FPM_INI}/PHP/allow_url_fopen Off
+set /files${PHP_FPM_INI}/Date/date.timezone ${PHP_TZ}
+set "/files${PHP_FPM_INI}/mail function/mail.add_x_header" Off
 # Only Prg site is allowed
-sed -e 's/^;opcache.memory_consumption\s*=.*$/opcache.memory_consumption = 256/' -i "$PHP_FPM_INI"
-sed -e 's/^;opcache.interned_strings_buffer\s*=.*$/opcache.interned_strings_buffer = 16/' -i "$PHP_FPM_INI"
+set /files${PHP_FPM_INI}/opcache/opcache.memory_consumption 256
+set /files${PHP_FPM_INI}/opcache/opcache.interned_strings_buffer 16
 # TODO Set opcache.restrict_api
 
 # OPcache - There may be more than 2k files
 #     find /home/ -type f -name "*.php" | wc -l
-sed -e 's/^;opcache.max_accelerated_files\s*=.*$/opcache.max_accelerated_files = 10000/' -i "$PHP_FPM_INI"
+set /files${PHP_FPM_INI}/opcache/opcache.max_accelerated_files 10000
 
 # APCu
-printf '\n[apc]\napc.enabled = 1\napc.shm_size = 64M\n' >>"$PHP_FPM_INI"
+set /files${PHP_FPM_INI}/apc/apc.enabled 1
+set /files${PHP_FPM_INI}/apc/apc.shm_size 64M
+save
+EOF
 
 # TODO Measure: realpath_cache_size = 16k
 #               realpath_cache_ttl = 120
