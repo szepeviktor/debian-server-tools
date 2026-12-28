@@ -1,0 +1,80 @@
+name: "Build S3QL wheelhouse"
+
+on:
+    workflow_dispatch:
+
+permissions:
+    contents: "read"
+
+jobs:
+    build:
+        runs-on: "ubuntu-24.04"
+        container: "docker.io/library/debian:13"
+        defaults:
+            run:
+                shell: "bash"
+        steps:
+          - name: "Install build dependencies"
+            run: |
+                apt-get update
+                DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+                    ca-certificates git python3-venv python3-dev build-essential pkg-config \
+                    libffi-dev libattr1-dev libsqlite3-dev libfuse3-dev fuse3 psmisc
+
+          - name: "Check out the repository"
+            uses: "actions/checkout@v5"
+            with:
+                persist-credentials: false
+
+          - name: "Build and verify the wheelhouse"
+            id: "wheelhouse"
+            run: |
+                version="$(sed -n 's/^S3QL_VERSION="\([0-9][0-9.]*\)"$/\1/p' debian-setup/packages/s3ql)"
+                test -n "$version"
+                source_url="https://github.com/s3ql/s3ql/releases/download/s3ql-${version}/s3ql-${version}.tar.gz"
+                build_dir="$(mktemp -d)"
+                python3 -m venv "${build_dir}/build"
+                "${build_dir}/build/bin/python3" -m pip wheel --wheel-dir "${build_dir}/wheelhouse" "$source_url"
+
+                python3 -m venv "${build_dir}/verify"
+                "${build_dir}/verify/bin/python3" -m pip install --no-index --only-binary=:all: \
+                    --find-links "${build_dir}/wheelhouse" "s3ql==${version}"
+                "${build_dir}/verify/bin/python3" -m pip check
+                "${build_dir}/verify/bin/python3" -c 'import apsw, pyfuse3, s3ql.sqlite3ext'
+
+                architecture="$(dpkg --print-architecture)"
+                python_abi="$(python3 -c 'import sys; print(f"cp{sys.version_info.major}{sys.version_info.minor}")')"
+                artifact="s3ql-${version}-debian13-${architecture}-${python_abi}-wheelhouse"
+                tar -czf "${artifact}.tar.gz" -C "$build_dir" wheelhouse
+                printf 'artifact=%s\n' "$artifact" >> "$GITHUB_OUTPUT"
+
+          - name: "Upload wheelhouse"
+            uses: "actions/upload-artifact@v7"
+            with:
+                path: "${{ steps.wheelhouse.outputs.artifact }}.tar.gz"
+                archive: false
+                if-no-files-found: "error"
+                retention-days: 90
+
+          - name: "Write installation instructions"
+            env:
+                ARCHIVE: "${{ steps.wheelhouse.outputs.artifact }}.tar.gz"
+            run: |
+                {
+                    cat <<'EOF'
+                ## Install S3QL from the wheelhouse
+
+                Download the archive from this run's Artifacts section. Run these commands as root on the target Debian 13 machine, from the directory containing the archive.
+
+                ```bash
+                apt-get install python3-venv fuse3 psmisc
+                EOF
+                    printf 'tar -xzf "%s"\n' "$ARCHIVE"
+                    cat <<'EOF'
+                python3 -m venv /opt/s3ql
+                /opt/s3ql/bin/python3 -m pip install \
+                    --no-index --only-binary=:all: --find-links "$PWD/wheelhouse" s3ql
+                /opt/s3ql/bin/python3 -m pip show s3ql
+                ```
+                EOF
+                } >> "$GITHUB_STEP_SUMMARY"
