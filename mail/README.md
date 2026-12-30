@@ -313,7 +313,7 @@ See also
 
 #### SPF (SMTP HELO, MAIL FROM:)
 
-- setup https://tools.sparkpost.com/spf/builder http://www.spfwizard.net/
+- setup https://tools.sparkpost.com/spf/builder https://intodns.ai/tools/spf-generator
 - check https://dmarcian.com/spf-survey/ http://tools.wordtothewise.com/authentication
 - monitor `host -t TXT <domain>; pyspf`
 - for sending servers: `v=spf1 a -all`
